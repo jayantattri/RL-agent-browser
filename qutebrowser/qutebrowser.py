@@ -126,6 +126,14 @@ def get_argparser():
     debug.add_argument('-D', '--debug-flag', type=debug_flag_error,
                        default=[], help="Pass name of debugging feature to be"
                        " turned on.", action='append', dest='debug_flags')
+    
+    # RL API flag
+    debug.add_argument('--enable-rl-api', action='store_true',
+                       help="Enable the reinforcement learning API server for "
+                       "external control (localhost only, for development).")
+    debug.add_argument('--rl-api-port', type=int, default=8888,
+                       help="Port for the RL API server (default: 8888).")
+    
     parser.add_argument('command', nargs='*', help="Commands to execute on "
                         "startup.", metavar=':command')
     # URLs will actually be in command

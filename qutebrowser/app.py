@@ -29,6 +29,7 @@ import tempfile
 import pathlib
 import datetime
 import argparse
+import asyncio
 from typing import Optional
 from collections.abc import Iterable
 
@@ -162,8 +163,41 @@ def init(*, args: argparse.Namespace) -> None:
         QDesktopServices.setUrlHandler(
             scheme, open_desktopservices_url)
 
+    # Initialize RL API server if requested
+    if getattr(args, 'enable_rl_api', False):
+        _init_rl_api(args)
+
     log.init.debug("Init done!")
     crashsignal.crash_handler.raise_crashdlg()
+
+
+def _init_rl_api(args: argparse.Namespace) -> None:
+    """Initialize the RL API server if enabled."""
+    try:
+        from qutebrowser.browser import rl_api
+        
+        port = getattr(args, 'rl_api_port', 8888)
+        host = "127.0.0.1"  # Always bind to localhost only for security
+        
+        # Start server in thread-safe manner
+        rl_api.start_server_thread(port=port, host=host)
+        
+        log.init.info(f"RL API server starting on {host}:{port}")
+        
+        # Setup cleanup on quit
+        def cleanup_rl_api():
+            try:
+                rl_api.stop_server_thread()
+            except Exception as e:
+                log.init.warning(f"Error stopping RL API server: {e}")
+                
+        quitter.instance.shutting_down.connect(cleanup_rl_api)
+        
+    except ImportError as e:
+        log.init.error(f"Failed to import RL API module: {e}")
+        message.error("RL API requires aiohttp. Install with: pip install aiohttp")
+    except Exception as e:
+        log.init.error(f"Failed to start RL API server: {e}")
 
 
 def _init_icon():
